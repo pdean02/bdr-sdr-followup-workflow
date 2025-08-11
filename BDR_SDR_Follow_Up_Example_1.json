@@ -1,0 +1,496 @@
+{
+  "name": "BDR/SDR Follow-Up Example 1",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "message"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C097QB09C82",
+          "mode": "list",
+          "cachedResultName": "boon-all-follow-ups"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        180
+      ],
+      "id": "347719f2-aebc-4fe2-8de3-0bd76f0b733f",
+      "name": "Slack Trigger",
+      "webhookId": "9973d027-6aee-4751-a8dd-36a3ca0f097a",
+      "credentials": {
+        "slackApi": {
+          "id": "R05Yla2HCchcfBjS",
+          "name": "Slack account 4 (GS)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a smart scheduling assistant.\n\nGiven the rep’s notes below, identify the most appropriate, specific datetime to schedule a follow-up task. If the message is vague (e.g., \"next week is better\"), return a reasonable guess such as \"next Monday at 9:00 AM Eastern Time\".\n\nThe output format must follow this structure exactly (plain text):\n\nTask: [Call or email, based on the rep's notes below]\nProposed datetime: [ISO 8601 format with Eastern Time offset]\nReasoning: [Short explanation]\n\nUse this format for the datetime:  \nYYYY-MM-DDTHH:MM:SS-04:00  \n(e.g. `2025-08-05T09:00:00-04:00`)\n\n---\n\nRep’s Notes:\n{{ $json.notes }}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        240,
+        -180
+      ],
+      "id": "5d64c3bb-ede0-4761-a905-7161f42c98c6",
+      "name": "OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "urFzJOukgngMNRHj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $json.text || $json.event?.text || \"\";\n\n// Clean out mailto and tel tags\nconst cleanText = rawText\n  .replace(/<mailto:[^|]+\\|([^>]+)>/, '$1')   // keep only email address\n  .replace(/<tel:[^|]+\\|([^>]+)>/, '$1')      // keep only phone number\n  .replace(/\\\\n/g, '\\n');                     // turn escaped \\n into real newlines\n\n// Define regex per line to extract fields\nconst repMatch = cleanText.match(/Rep:\\s*(.*)/);\nconst nameMatch = cleanText.match(/Contact Name:\\s*(.*)/);\nconst positionMatch = cleanText.match(/Contact Position:\\s*(.*)/);\nconst companyMatch = cleanText.match(/Company:\\s*(.*)/);\nconst emailMatch = cleanText.match(/Contact Email:\\s*([^\\n]*)/);\nconst phoneMatch = cleanText.match(/Contact Number:\\s*([^\\n]*)/);\n\n// Capture everything after \"Note:\" until the end\nconst noteMatch = cleanText.match(/Note:\\s*([\\s\\S]*)/);\n\nreturn {\n  json: {\n    rep: repMatch?.[1]?.trim() || \"\",\n    contact_name: nameMatch?.[1]?.trim() || \"\",\n    contact_position: positionMatch?.[1]?.trim() || \"\",\n    company: companyMatch?.[1]?.trim() || \"\",\n    email: emailMatch?.[1]?.trim() || \"\",\n    phone: phoneMatch?.[1]?.trim() || \"\",\n    notes: noteMatch?.[1]?.trim() || \"\",\n    raw_text: cleanText\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -180,
+        180
+      ],
+      "id": "f8ad559e-3b91-4f0a-8116-89aea8975e86",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.rep }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "650d8f36-663d-4a29-bcf5-d206ee81a222"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rep 1"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "51f13312-f153-4234-ac06-616f7666d746",
+                    "leftValue": "={{ $json.rep }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rep 2"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4d14fc55-e05d-408b-9d31-abe19082302b",
+                    "leftValue": "={{ $json.rep }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rep 3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        0,
+        180
+      ],
+      "id": "6a91c4fb-9ce5-4563-8d2e-34363ae35698",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.message?.content || \"\";\n\n// Clean up literal \\n characters from GPT or Slack formatting\nconst cleaned = raw.replace(/\\\\n/g, '\\n').trim();\n\n// Extract Task\nconst taskMatch = cleaned.match(/Task:\\s*(.+?)\\s*(?:\\n|$)/);\n\n// Extract proposed datetime (ISO format)\nconst datetimeMatch = cleaned.match(/Proposed datetime:\\s*(.+?)\\s*(?:\\n|$)/);\n\n// Extract reasoning\nconst reasoningMatch = cleaned.match(/Reasoning:\\s*([\\s\\S]*)/);\n\nreturn {\n  json: {\n    task: taskMatch?.[1]?.trim() || \"\",\n    proposed_datetime: datetimeMatch?.[1]?.trim() || \"\",\n    reasoning: reasoningMatch?.[1]?.replace(/\\s+/g, ' ').trim() || \"\",\n    raw: cleaned\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        -180
+      ],
+      "id": "f49a7833-5edd-414c-90d1-3e6d6d9a7c90",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a smart scheduling assistant.\n\nGiven the rep’s notes below, identify the most appropriate, specific datetime to schedule a follow-up task. If the message is vague (e.g., \"next week is better\"), return a reasonable guess such as \"next Monday at 9:00 AM Eastern Time\".\n\nThe output format must follow this structure exactly (plain text):\n\nTask: [Call or email, based on the rep's notes below]\nProposed datetime: [ISO 8601 format with Eastern Time offset]\nReasoning: [Short explanation]\n\nUse this format for the datetime:  \nYYYY-MM-DDTHH:MM:SS-04:00  \n(e.g. `2025-08-05T09:00:00-04:00`)\n\n---\n\nRep’s Notes:\n{{ $json.notes }}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        240,
+        40
+      ],
+      "id": "3076942b-1b61-4530-9220-812dbb37fcf3",
+      "name": "OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "urFzJOukgngMNRHj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.message?.content || \"\";\n\n// Clean up literal \\n characters from GPT or Slack formatting\nconst cleaned = raw.replace(/\\\\n/g, '\\n').trim();\n\n// Extract Task\nconst taskMatch = cleaned.match(/Task:\\s*(.+?)\\s*(?:\\n|$)/);\n\n// Extract proposed datetime (ISO format)\nconst datetimeMatch = cleaned.match(/Proposed datetime:\\s*(.+?)\\s*(?:\\n|$)/);\n\n// Extract reasoning\nconst reasoningMatch = cleaned.match(/Reasoning:\\s*([\\s\\S]*)/);\n\nreturn {\n  json: {\n    task: taskMatch?.[1]?.trim() || \"\",\n    proposed_datetime: datetimeMatch?.[1]?.trim() || \"\",\n    reasoning: reasoningMatch?.[1]?.replace(/\\s+/g, ' ').trim() || \"\",\n    raw: cleaned\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        40
+      ],
+      "id": "9736d367-e316-41b5-b3ed-c53253f9ae5d",
+      "name": "Code4"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a smart scheduling assistant.\n\nGiven the rep’s notes below, identify the most appropriate, specific datetime to schedule a follow-up task. If the message is vague (e.g., \"next week is better\"), return a reasonable guess such as \"next Monday at 9:00 AM Eastern Time\".\n\nThe output format must follow this structure exactly (plain text):\n\nTask: [Call or email, based on the rep's notes below]\nProposed datetime: [ISO 8601 format with Eastern Time offset]\nReasoning: [Short explanation]\n\nUse this format for the datetime:  \nYYYY-MM-DDTHH:MM:SS-04:00  \n(e.g. `2025-08-05T09:00:00-04:00`)\n\n---\n\nRep’s Notes:\n{{ $json.notes }}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        240,
+        240
+      ],
+      "id": "b226047a-47f8-4614-8870-c8d0dcea211a",
+      "name": "OpenAI2",
+      "credentials": {
+        "openAiApi": {
+          "id": "urFzJOukgngMNRHj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.message?.content || \"\";\n\n// Clean up literal \\n characters from GPT or Slack formatting\nconst cleaned = raw.replace(/\\\\n/g, '\\n').trim();\n\n// Extract Task\nconst taskMatch = cleaned.match(/Task:\\s*(.+?)\\s*(?:\\n|$)/);\n\n// Extract proposed datetime (ISO format)\nconst datetimeMatch = cleaned.match(/Proposed datetime:\\s*(.+?)\\s*(?:\\n|$)/);\n\n// Extract reasoning\nconst reasoningMatch = cleaned.match(/Reasoning:\\s*([\\s\\S]*)/);\n\nreturn {\n  json: {\n    task: taskMatch?.[1]?.trim() || \"\",\n    proposed_datetime: datetimeMatch?.[1]?.trim() || \"\",\n    reasoning: reasoningMatch?.[1]?.replace(/\\s+/g, ' ').trim() || \"\",\n    raw: cleaned\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        240
+      ],
+      "id": "d83d487f-829d-4383-a650-23c4d680c4b4",
+      "name": "Code5"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "28b1491ec39f07fe09f4e52498343499d49e6f1f57b407e264b863c8237d677b@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "GreaterScale"
+        },
+        "start": "={{ $json.proposed_datetime }}",
+        "end": "={{ $json.proposed_datetime }}",
+        "additionalFields": {
+          "description": "=Task: {{ $json.task }}\nContact Name:  {{ $('Code').item.json.contact_name }}\nContact Position: {{ $('Code').item.json.contact_position }}\nContact Company: {{ $('Code').item.json.company }}\nContact Email: {{ $('Code').item.json.email }}\nContact Phone: {{ $('Code').item.json.phone }}\nOriginal Notes: {{ $('Code').item.json.notes }}\n\nAssigned Rep: {{ $('Code').item.json.rep }}",
+          "summary": "={{ $json.task }} - {{ $('Code').item.json.contact_name }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        -180
+      ],
+      "id": "a3a09b94-8dc6-4e1f-ae1e-ecf92400a8fe",
+      "name": "Book Event: R1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zFy5OVnStyXyCdda",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "28b1491ec39f07fe09f4e52498343499d49e6f1f57b407e264b863c8237d677b@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "GreaterScale"
+        },
+        "start": "={{ $json.proposed_datetime }}",
+        "end": "={{ $json.proposed_datetime }}",
+        "additionalFields": {
+          "description": "=Task: {{ $json.task }}\nContact Name:  {{ $('Code').item.json.contact_name }}\nContact Position: {{ $('Code').item.json.contact_position }}\nContact Company: {{ $('Code').item.json.company }}\nContact Email: {{ $('Code').item.json.email }}\nContact Phone: {{ $('Code').item.json.phone }}\nOriginal Notes: {{ $('Code').item.json.notes }}\n\nAssigned Rep: {{ $('Code').item.json.rep }}",
+          "summary": "={{ $json.task }} - {{ $('Code').item.json.contact_name }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        40
+      ],
+      "id": "a24e5ba3-005a-45a0-aff9-33eca4b14fcf",
+      "name": "Book Event: R2",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zFy5OVnStyXyCdda",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "28b1491ec39f07fe09f4e52498343499d49e6f1f57b407e264b863c8237d677b@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "GreaterScale"
+        },
+        "start": "={{ $json.proposed_datetime }}",
+        "end": "={{ $json.proposed_datetime }}",
+        "additionalFields": {
+          "description": "=Task: {{ $json.task }}\nContact Name:  {{ $('Code').item.json.contact_name }}\nContact Position: {{ $('Code').item.json.contact_position }}\nContact Company: {{ $('Code').item.json.company }}\nContact Email: {{ $('Code').item.json.email }}\nContact Phone: {{ $('Code').item.json.phone }}\nOriginal Notes: {{ $('Code').item.json.notes }}\n\nAssigned Rep: {{ $('Code').item.json.rep }}",
+          "summary": "={{ $json.task }} - {{ $('Code').item.json.contact_name }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        240
+      ],
+      "id": "f02c7d7b-5420-47b1-bd46-2dcc82904471",
+      "name": "Book Event: R3",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zFy5OVnStyXyCdda",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OpenAI1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OpenAI2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Book Event: R1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI1": {
+      "main": [
+        [
+          {
+            "node": "Code4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code4": {
+      "main": [
+        [
+          {
+            "node": "Book Event: R2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI2": {
+      "main": [
+        [
+          {
+            "node": "Code5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code5": {
+      "main": [
+        [
+          {
+            "node": "Book Event: R3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0c22a2bb-f91a-49c2-9401-cee4f45ab3c1",
+  "meta": {
+    "instanceId": "3287dd10ae5dfb6312cecd6adf7770eca98cfa8c9d670e5b5b17caae67f94d86"
+  },
+  "id": "DqC4W6xwxWBPNmcg",
+  "tags": [
+    {
+      "name": "github samples",
+      "id": "PzxY7BT6C87s5QuP",
+      "createdAt": "2025-08-11T11:20:55.015Z",
+      "updatedAt": "2025-08-11T11:20:55.015Z"
+    }
+  ]
+}

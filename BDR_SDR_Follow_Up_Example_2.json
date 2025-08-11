@@ -1,0 +1,694 @@
+{
+  "name": "BDR/SDR Follow-Up Example 2",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1240,
+        260
+      ],
+      "id": "946edb88-2cca-4fd5-a501-b5e228e8ee71",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "28b1491ec39f07fe09f4e52498343499d49e6f1f57b407e264b863c8237d677b@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "GreaterScale"
+        },
+        "limit": 10,
+        "timeMin": "={{ $json.original_iso }}",
+        "timeMax": "={{ $json.one_day_later_iso }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -800,
+        260
+      ],
+      "id": "f1a21f75-4947-4f91-972b-fb988a94bbd6",
+      "name": "Google Calendar1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zFy5OVnStyXyCdda",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const moment = require('moment');\n\nconst readableDate = $json[\"Readable date\"];\nconst parsedDate = moment(readableDate, \"MMMM Do YYYY, h:mm:ss a\", true);\n\nif (!parsedDate.isValid()) {\n  throw new Error(\"Invalid Readable date format\");\n}\n\n// Original as ISO\nconst isoDate = parsedDate.format(\"YYYY-MM-DDTHH:mm:ssZ\");\n\n// One day later in both formats\nconst oneDayLater = parsedDate.clone().add(1, 'day');\nconst oneDayLaterISO = oneDayLater.format(\"YYYY-MM-DDTHH:mm:ssZ\");\nconst oneDayLaterReadable = oneDayLater.format(\"MMMM Do YYYY, h:mm:ss a\");\n\nreturn {\n  json: {\n    original_readable: readableDate,\n    original_iso: isoDate,\n    one_day_later_iso: oneDayLaterISO,\n    one_day_later_readable: oneDayLaterReadable\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1020,
+        260
+      ],
+      "id": "f6d4a21a-6030-4643-8dba-29c1ab961d8d",
+      "name": "Code2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const moment = require('moment');\n\nconst raw = $json.description || \"\";\nconst dateTime = $json.start?.dateTime || \"\";\n\n// Convert \\n to real newlines in the description\nconst cleaned = raw.replace(/\\\\n/g, '\\n');\n\n// Regex matches for all fields\nconst taskMatch = cleaned.match(/Task:\\s*(.*)/);\nconst nameMatch = cleaned.match(/Contact Name:\\s*(.*)/);\nconst positionMatch = cleaned.match(/Contact Position:\\s*(.*)/);\nconst companyMatch = cleaned.match(/Contact Company:\\s*(.*)/);\nconst emailMatch = cleaned.match(/Contact Email:\\s*(.*)/);\nconst phoneMatch = cleaned.match(/Contact Phone:\\s*(.*)/);\nconst notesMatch = cleaned.match(/Original Notes:\\s*([\\s\\S]*?)\\n(?:Assigned Rep:|$)/);\nconst repMatch = cleaned.match(/Assigned Rep:\\s*(.*)/);\n\n// Format readable datetime using original timezone offset\nlet readable_datetime = \"\";\nif (moment(dateTime, moment.ISO_8601, true).isValid()) {\n  readable_datetime = moment.parseZone(dateTime).format(\"dddd, MMMM Do YYYY [at] h:mm A\");\n}\n\nreturn {\n  json: {\n    task: taskMatch?.[1]?.trim() || \"\",\n    contact_name: nameMatch?.[1]?.trim() || \"\",\n    contact_position: positionMatch?.[1]?.trim() || \"\",\n    contact_company: companyMatch?.[1]?.trim() || \"\",\n    contact_email: emailMatch?.[1]?.trim() || \"\",\n    contact_phone: phoneMatch?.[1]?.trim() || \"\",\n    original_notes: notesMatch?.[1]?.replace(/\\s+/g, ' ').trim() || \"\",\n    assigned_rep: repMatch?.[1]?.trim() || \"\",\n    readable_datetime,\n    raw: cleaned\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        260
+      ],
+      "id": "7e025973-eb3d-4b0c-8e3f-c9567b2d393f",
+      "name": "Code3"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.assigned_rep }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "37a352ef-7d88-422a-bbda-39ba5b883414"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rep 1"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "641bf31b-d6a9-4818-84b6-6dabfa0fe87b",
+                    "leftValue": "={{ $json.assigned_rep }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rep 2"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1971a61c-b365-4eac-80fa-0029934512fc",
+                    "leftValue": "={{ $json.assigned_rep }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rep 3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -180,
+        240
+      ],
+      "id": "97807970-4dbf-4a39-ab96-f68e3ab72298",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0bca60f4-ce7f-435c-9012-abac3fae0481",
+              "leftValue": "={{ $json.task }}",
+              "rightValue": "Call",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        40,
+        -120
+      ],
+      "id": "c5d62430-cfce-4894-9109-edec62467c0b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0bca60f4-ce7f-435c-9012-abac3fae0481",
+              "leftValue": "={{ $json.task }}",
+              "rightValue": "Call",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        40,
+        160
+      ],
+      "id": "b7ae540a-44ec-447b-9aac-6b2c1dfd0e44",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0bca60f4-ce7f-435c-9012-abac3fae0481",
+              "leftValue": "={{ $json.task }}",
+              "rightValue": "Call",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        40,
+        480
+      ],
+      "id": "f9489a4a-ecfb-4149-a6d0-8ee7c6401808",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -580,
+        260
+      ],
+      "id": "4a8e2ed3-cde7-47ed-bb40-1c05418b7200",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        80
+      ],
+      "id": "456d01f1-6a05-43bb-bfae-24c310254c62",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "value": "U097BKRPBEV",
+          "mode": "list",
+          "cachedResultName": "patrick.h.dean02"
+        },
+        "text": "=You have a task to complete! Call back {{ $json.contact_name }} at {{ $('Google Calendar1').item.json.start.dateTime }} using this number: {{ $json.contact_phone }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        260,
+        -200
+      ],
+      "id": "90ca9d2c-addc-4b4d-82b3-40e6e651ac20",
+      "name": "Call Message R1",
+      "webhookId": "41bbb630-3905-4760-af84-22f3af294171",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "yS7DBFSmCC6O6Yjv",
+          "name": "Slack account 3 (GS)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "value": "U097BKRPBEV",
+          "mode": "list",
+          "cachedResultName": "patrick.h.dean02"
+        },
+        "text": "=You have a task to complete! Email {{ $json.contact_name }} at {{ $json.readable_datetime }} using this email: {{ $json.contact_email }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        260,
+        -60
+      ],
+      "id": "d192d048-3795-49db-8305-c5e26c414b13",
+      "name": "Email Message R1",
+      "webhookId": "41bbb630-3905-4760-af84-22f3af294171",
+      "credentials": {
+        "slackApi": {
+          "id": "R05Yla2HCchcfBjS",
+          "name": "Slack account 4 (GS)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "value": "U097BKRPBEV",
+          "mode": "list",
+          "cachedResultName": "patrick.h.dean02"
+        },
+        "text": "=You have a task to complete! Call back {{ $json.contact_name }} at {{ $('Google Calendar1').item.json.start.dateTime }} using this number: {{ $json.contact_phone }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        260,
+        100
+      ],
+      "id": "6da7afc7-c62d-4012-bb65-fab869dd57e8",
+      "name": "Call Message R2",
+      "webhookId": "41bbb630-3905-4760-af84-22f3af294171",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "yS7DBFSmCC6O6Yjv",
+          "name": "Slack account 3 (GS)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "value": "U097BKRPBEV",
+          "mode": "list",
+          "cachedResultName": "patrick.h.dean02"
+        },
+        "text": "=You have a task to complete! Email {{ $json.contact_name }} at {{ $json.readable_datetime }} using this email: {{ $json.contact_email }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        260,
+        260
+      ],
+      "id": "4dd3ade4-9b2a-4da2-b19b-e20785f600fb",
+      "name": "Email Message R2",
+      "webhookId": "41bbb630-3905-4760-af84-22f3af294171",
+      "credentials": {
+        "slackApi": {
+          "id": "R05Yla2HCchcfBjS",
+          "name": "Slack account 4 (GS)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "value": "U097BKRPBEV",
+          "mode": "list",
+          "cachedResultName": "patrick.h.dean02"
+        },
+        "text": "=You have a task to complete! Call back {{ $json.contact_name }} at {{ $('Google Calendar1').item.json.start.dateTime }} using this number: {{ $json.contact_phone }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        260,
+        440
+      ],
+      "id": "bf837f13-2052-420e-b1d7-cfafbcbb0e96",
+      "name": "Call Message R3",
+      "webhookId": "41bbb630-3905-4760-af84-22f3af294171",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "yS7DBFSmCC6O6Yjv",
+          "name": "Slack account 3 (GS)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "value": "U097BKRPBEV",
+          "mode": "list",
+          "cachedResultName": "patrick.h.dean02"
+        },
+        "text": "=You have a task to complete! Email {{ $json.contact_name }} at {{ $json.readable_datetime }} using this email: {{ $json.contact_email }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        260,
+        600
+      ],
+      "id": "60efc5c2-a026-4471-9a3b-aa7edcea6181",
+      "name": "Email Message R3",
+      "webhookId": "41bbb630-3905-4760-af84-22f3af294171",
+      "credentials": {
+        "slackApi": {
+          "id": "R05Yla2HCchcfBjS",
+          "name": "Slack account 4 (GS)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code3": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Call Message R1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Message R1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Call Message R2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Message R2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Call Message R3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Message R3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Message R1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Message R1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Message R2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Message R2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Message R3": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Message R3": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7f7866ce-5c7a-488e-a466-230e84a14b12",
+  "meta": {
+    "instanceId": "3287dd10ae5dfb6312cecd6adf7770eca98cfa8c9d670e5b5b17caae67f94d86"
+  },
+  "id": "fR4FX38b0899tGWI",
+  "tags": [
+    {
+      "name": "github samples",
+      "id": "PzxY7BT6C87s5QuP",
+      "createdAt": "2025-08-11T11:20:55.015Z",
+      "updatedAt": "2025-08-11T11:20:55.015Z"
+    }
+  ]
+}
